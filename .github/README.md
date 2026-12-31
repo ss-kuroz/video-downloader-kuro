@@ -25,9 +25,9 @@ Mở `dist/Video Downloader Kuro.eagleplugin` để cài. Thư mục `Plugin/` v
 Khi đang ở nhánh `kuro` với thư mục làm việc sạch, chạy lệnh sau trong PowerShell.
 
 ```powershell
-.\kuro\update.ps1
+node kuro/update.cjs
 ```
 
 Script lấy và merge `fansanqiu/eagle-video-downloader:master`, cài lại thư viện, kiểm thử và tạo gói mới. Nếu có xung đột, giải quyết rồi chạy lại. Chỉ mở gói sau khi build thành công. Eagle dùng cùng ID Kuro để cập nhật. Sau khi kiểm tra trong Eagle, chạy `git push origin kuro` để lưu bản đã merge lên fork. Việc cập nhật yt-dlp trong plugin chỉ cập nhật công cụ tải video.
 
-Xem [hướng dẫn gốc](../README.en.md) và [lịch sử thay đổi](../CHANGELOG.md).
+Xem [hướng dẫn gốc](https://github.com/fansanqiu/eagle-video-downloader/blob/master/README.en.md) và [lịch sử thay đổi](https://github.com/fansanqiu/eagle-video-downloader/blob/master/CHANGELOG.md).
