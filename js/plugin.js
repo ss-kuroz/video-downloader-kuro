@@ -21,6 +21,12 @@ const ui = require("./ui");
 // 状态管理
 let isInitialized = false;
 let redownload;
+let pendingRun = false;
+// Eagle can send plugin-run while the first asynchronous initialization is pending.
+eagle.onPluginRun?.(() => {
+  if (redownload) return redownload.run();
+  pendingRun = true;
+});
 
 async function importToEagle(videoPath, metadata, sourceUrl) {
   if (typeof eagle === "undefined") {
@@ -33,7 +39,9 @@ async function importToEagle(videoPath, metadata, sourceUrl) {
     annotation: metadata.isInstagram ? metadata.description : (metadata.description || "").slice(0, 500),
   };
   try {
-    return await eagle.item.addFromPath(videoPath, importOptions);
+    const id = await eagle.item.addFromPath(videoPath, importOptions);
+    redownload?.remember(id, importOptions);
+    return id;
   } catch (error) {
     throw new Error(`${i18next.t("error.eagleImportFailed")}: ${error.message}`);
   }
@@ -147,13 +155,18 @@ eagle.onPluginCreate(async (plugin) => {
   if (host) {
     const root = host.attachShadow({ mode: "open" });
     root.append(document.getElementById("rdTemplate").content.cloneNode(true));
-    redownload = require("../kuro/redownload/controller")(eagle, root, localStorage);
     const toggle = document.getElementById("rdToggle");
-    toggle.onclick = () => {
-      host.hidden = !host.hidden;
+    const showRedownload = visible => {
+      host.hidden = !visible;
       toggle.textContent = host.hidden ? "ReDownload" : "← Download";
       toggle.setAttribute("aria-expanded", String(!host.hidden));
     };
+    toggle.onclick = () => showRedownload(host.hidden);
+    redownload = require("../kuro/redownload/controller")(eagle, root, localStorage, showRedownload);
+    if (pendingRun) {
+      pendingRun = false;
+      void redownload.run();
+    }
   }
   applyTranslations();
   ui.updateTheme();

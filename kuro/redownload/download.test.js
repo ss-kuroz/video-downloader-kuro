@@ -18,15 +18,18 @@ test("only save changed, non-empty metadata", async () => {
   assert.equal(saves, 2);
 });
 
-test("item menu and toolbar open the panel without replacing files, skip repeated clicks", async () => {
+test("run starts selected videos once, handles edited fields and falls back to new downloads", async () => {
   const events = {};
   const messages = [];
   let downloads = 0;
   let shown = false, start;
   const history = [];
-  const item = { id: "a", filePath: "test.mp4", name: "Old", url: "https://example.org", save() {} };
+  const item = { id: "a", ext: "mp4", filePath: "test.mp4", name: "Old", url: "https://example.org", save() {} };
+  let selected = [item, { id: "b", ext: "mov" }, { ext: "jpg", url: item.url }];
+  let choice = 1, prompts = 0, visible;
   const eagle = {
-    item: { getSelected: async () => [item, { id: "b" }], getById: async () => item },
+    item: { getSelected: async () => selected, getById: async () => item },
+    dialog: { async showMessageBox() { prompts++; return { response: choice }; } },
     app: { theme: "DARK" },
     window: { show() { shown = true; } },
     extraModule: { ffmpeg: { paths: { ffmpeg: "mock" } } },
@@ -37,17 +40,20 @@ test("item menu and toolbar open the panel without replacing files, skip repeate
   }
   const core = {
     ...require("./download"),
-    async replaceVideo({ onProgress }) {
+    async replaceVideo({ onProgress, beforeReplace }) {
+      const metadata = { title: "New", description: "Notes" };
+      if (!await beforeReplace(metadata)) return null;
       downloads++;
       onProgress("Đang tải video 10%");
       now += 4100;
       onProgress("Đang tải video 56%");
-      return { title: "New", description: "Notes" };
+      return metadata;
     },
   };
   let now = 10000;
   const mocks = {
     "./download": core,
+    "./metadata": require("./metadata"),
     "../../js/net-guard": { validateUrl: async () => {} },
     "../../js/binary": { isYtDlpInstalled: () => true, getYtDlpPath: () => "mock", getFfmpegPath: () => "mock" },
     "./panel": (_, storage, cb) => {
@@ -59,19 +65,54 @@ test("item menu and toolbar open the panel without replacing files, skip repeate
   require("node:vm").runInNewContext(fs.readFileSync(path.join(__dirname, "controller.js"), "utf8"), {
     Date: { now: () => now }, AbortController, console, module, require: id => mocks[id],
   });
-  module.exports(eagle, {}, {});
-  await events.PluginRun();
-  assert.equal(shown, true);
+  const store = new Map();
+  const app = module.exports(eagle, {}, { getItem: k => store.get(k), setItem: (k,v) => store.set(k,v) }, v => visible = v);
   assert.equal(downloads, 0);
-  await Promise.all([start(), start()]);
+  selected = [{ ext: "jpg", url: item.url }, { ext: "mp4", url: "" }];
+  await app.run();
+  assert.equal(visible, false);
+  assert.equal(downloads, 0);
+  selected = [item, { ext: "mov" }, { ext: "jpg", url: item.url }];
+  app.remember(item.id, item);
+  await Promise.all([app.run(), app.run(), start()]);
+  assert.equal(shown, true);
+  assert.equal(visible, true);
+  assert.equal(prompts, 0);
   assert.equal(downloads, 1);
   assert.ok(messages.some(body => body.includes("1/1 · Đang tải video 56% — Old")));
   assert.ok(!messages.some(body => body.includes("10%")));
   assert.equal(item.name, "New");
   assert.equal(item.annotation, "Notes");
   assert.match(messages.at(-1), /1\/2/);
-  await events.PluginRun();
   assert.deepEqual(history, ["New"]);
+  item.annotation = "My edit";
+  choice = 0;
+  await app.run();
+  assert.equal(item.annotation, "My edit");
+  assert.equal(downloads, 2);
+  choice = 2;
+  await app.run();
+  assert.equal(downloads, 2);
+  choice = 1;
+  await app.run();
+  assert.equal(item.annotation, "Notes");
+  assert.equal(prompts, 3);
+  assert.equal(downloads, 3);
+  selected = [];
+  await app.run();
+  assert.equal(visible, false);
+});
+
+test("unknown older items ask before replacing text, closing the prompt skips", async () => {
+  const fields = require("./metadata");
+  const eagle = { dialog: { showMessageBox: async options => {
+    assert.equal(options.cancelId, 2);
+    assert.equal(options.defaultId, 0);
+    return { response: 2 };
+  } } };
+  const item = { id: "old", name: "Personal" };
+  assert.equal(await fields.choose(eagle, {getItem: () => null}, item, {title:"Source"}), "skip");
+  assert.equal(await fields.choose(eagle, {getItem: () => null}, item, {title:"Personal"}), "update");
 });
 
 test("bookmark fallback and attached URL precedence", t => {
@@ -119,6 +160,8 @@ test("download locally and replace only after validation", async t => {
   assert.deepEqual(progress.slice(-2), ["Đang kiểm tra video", "Đang thay file"]);
   assert.equal(calls.length, 1);
   assert.equal(fs.existsSync(path.dirname(calls[0])), false);
+  assert.equal(await replaceVideo({ ...options, url: item.url, beforeReplace: async () => null }), null);
+  assert.equal(calls.length, 1);
   for (const [replaceFile, expected] of [
     [async () => false, /Eagle không thể thay file/],
     [async () => { throw new Error("File locked"); }, /File locked/],

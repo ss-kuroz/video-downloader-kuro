@@ -72,7 +72,7 @@ async function updateMetadata(item, metadata) {
   return changes;
 }
 
-async function replaceVideo({ item, url, downloader, ffmpeg, signal, onProgress }) {
+async function replaceVideo({ item, url, downloader, ffmpeg, signal, onProgress, beforeReplace }) {
   if (!validUrl(url)) throw new Error("Cần URL http hoặc https hợp lệ.");
   if (typeof item.replaceFile !== "function") throw new Error("Hãy cập nhật Eagle để dùng replaceFile.");
   const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "redownload-"));
@@ -94,13 +94,17 @@ async function replaceVideo({ item, url, downloader, ffmpeg, signal, onProgress 
       "-nostdin", "-v", "error", "-xerror", "-abort_on", "empty_output",
       "-i", file, "-map", "0:V:0", "-frames:v", "1", "-f", "null", "-",
     ], dir, signal);
-    const metadata = JSON.parse(await fs.promises.readFile(path.join(dir, "video.info.json"), "utf8"));
+    const info = JSON.parse(await fs.promises.readFile(path.join(dir, "video.info.json"), "utf8"));
+    const metadata = { ...info, ...instagramMetadata(info, url) };
+    signal.throwIfAborted();
+    const target = beforeReplace ? await beforeReplace(metadata) : item;
+    if (!target) return null;
     signal.throwIfAborted();
     onProgress?.("Đang thay file");
     // Eagle 4 resolves without a value on success and rejects on failure.
-    const result = await item.replaceFile(file);
+    const result = await target.replaceFile(file);
     if (result === false) throw new Error("Eagle không thể thay file của item này.");
-    return { ...metadata, ...instagramMetadata(metadata, url) };
+    return metadata;
   } finally {
     await fs.promises.rm(dir, { recursive: true, force: true, maxRetries: 3 }).catch(console.warn);
   }

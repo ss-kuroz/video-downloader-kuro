@@ -8,7 +8,15 @@ Tải **Video Downloader Kuro.eagleplugin** từ [Releases](https://github.com/s
 
 ## Tải lại mục có sẵn
 
-Chọn một hoặc nhiều mục có URL trong Eagle. Mở **Video Downloader Kuro → ReDownload → Tải lại mục đã chọn**. Kuro dùng yt-dlp của chính plugin và FFmpeg của Eagle, chuyển liên kết HTTP sang HTTPS và kiểm tra một khung hình trước khi thay file. Kuro cập nhật Title và Notes khi có dữ liệu. Nút **Dừng** hủy phần còn lại của hàng đợi. Bảng lưu 100 kết quả gần nhất trên máy.
+Chọn một hoặc nhiều video có URL trong Eagle rồi mở **Plugins → Video Downloader Kuro** từ menu chuột phải hoặc thanh công cụ. Kuro tự tải lại video đã chọn. Nếu không có video phù hợp, Kuro mở bảng tải mới. Khi bảng ReDownload đang mở, bạn có thể chọn lại mục và bấm **Tải lại mục đã chọn**.
+
+Kuro kiểm tra một khung hình bằng FFmpeg trước khi thay file. Từ bản 3.1.4, Kuro lưu mã băm của Title và Notes trên máy để phát hiện chỉnh sửa. Với mục cũ chưa có dữ liệu đối chiếu, Kuro hỏi nếu sắp ghi đè thông tin khác nguồn.
+
+- **Giữ thông tin cũ** thay file và giữ nguyên Title, Notes.
+- **Cập nhật theo link** thay file và cập nhật các trường có dữ liệu từ nguồn.
+- **Bỏ qua** giữ nguyên cả file và thông tin rồi chuyển sang video tiếp theo.
+
+Nút **Dừng** hủy phần còn lại của hàng đợi. Bảng lưu 100 kết quả gần nhất trên máy.
 
 Với Instagram, Kuro giữ tiêu đề riêng nếu có. Khi nguồn chỉ trả về tên dạng “Video by …”, Kuro dùng dòng mô tả có nội dung đầu tiên. Nếu dòng này dài hơn 80 ký tự, Kuro ưu tiên câu đầu trọn ý hoặc rút gọn ở cuối từ và thêm dấu “…”. Notes giữ toàn bộ mô tả nhận được. Nếu thiếu mô tả hoặc chỉ có emoji, hashtag, tên tài khoản hay liên kết, Kuro dùng tài khoản, ngày đăng và mã bài khi có. Khi tải lại mà nguồn không có mô tả, Notes cũ được giữ nguyên.
 
