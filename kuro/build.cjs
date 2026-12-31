@@ -21,7 +21,7 @@ async function build() {
   const manifest = JSON.parse(read('Plugin/manifest.json'));
   assert.notEqual(manifest.id, id);
   manifest.id = id;
-  if (manifest.version === '3.1.0') manifest.version = '3.1.2';
+  if (manifest.version === '3.1.0') manifest.version = '3.1.3';
   manifest.main.keepAlive = 86400000;
   manifest.keywords.push('kuro', 'redownload');
   const zip = new Zip();
