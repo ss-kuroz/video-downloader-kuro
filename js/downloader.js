@@ -350,9 +350,10 @@ function parseYtDlpOutput(output, fallbackUrl) {
     } catch (e) {}
   }
 
+  const instagram = require("./instagram-title")(info, fallbackUrl);
   return {
-    title: info.title || info.playlist_title || i18next.t("error.untitledVideo"),
-    description: info.description || "",
+    title: instagram?.title || info.title || info.playlist_title || i18next.t("error.untitledVideo"),
+    description: instagram?.description || info.description || "",
     duration: info.duration || 0,
     thumbnail: info.thumbnail || null,
     uploader: info.uploader || info.channel || info.playlist_uploader || i18next.t("error.unknown"),
@@ -463,7 +464,8 @@ async function downloadVideo(url, onProgress, onStatus, preloadedInfo = null, { 
 
   const outputDir = getTempDir();
   const sanitizedTitle = sanitizeFilename(videoInfo.title);
-  const outputTemplate = path.join(outputDir, `${sanitizedTitle}_%(autonumber)s.%(ext)s`);
+  // A caption may contain literal percent signs or yt-dlp template syntax.
+  const outputTemplate = path.join(outputDir, `${sanitizedTitle.replaceAll("%", "%%")}_%(autonumber)s.%(ext)s`);
 
   let targetUrl = (videoInfo && typeof videoInfo.webpage_url === 'string' && videoInfo.webpage_url.startsWith('https'))
     ? videoInfo.webpage_url

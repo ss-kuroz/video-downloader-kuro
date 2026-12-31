@@ -6,6 +6,12 @@ Bản tùy chỉnh cho Eagle của [ss-kuroz](https://github.com/ss-kuroz), phá
 
 Tải **Video Downloader Kuro.eagleplugin** từ [Releases](https://github.com/ss-kuroz/video-downloader-kuro/releases) và mở bằng Eagle. Làm theo hướng dẫn trong plugin để thiết lập FFmpeg và yt-dlp. Chỉ tải nội dung bạn có quyền lưu.
 
+## Tải lại mục có sẵn
+
+Chọn một hoặc nhiều mục có URL trong Eagle. Mở **Video Downloader Kuro → ReDownload → Tải lại mục đã chọn**. Kuro dùng yt-dlp của chính plugin và FFmpeg của Eagle, chuyển liên kết HTTP sang HTTPS và kiểm tra một khung hình trước khi thay file. Kuro cập nhật Title và Notes khi có dữ liệu. Nút **Dừng** hủy phần còn lại của hàng đợi. Bảng lưu 100 kết quả gần nhất trên máy.
+
+Với Instagram, Kuro giữ tiêu đề riêng nếu có. Khi nguồn chỉ trả về tên dạng “Video by …”, Kuro dùng dòng caption có nội dung đầu tiên. Nếu chỉ có emoji hoặc thiếu caption, Kuro thêm tên tài khoản, ngày và mã bài khi có. Những mục đã lưu không tự thay đổi.
+
 ## Build từ mã nguồn
 
 Dùng Git, Node.js và npm. Thực hiện trong PowerShell.
@@ -15,6 +21,7 @@ git clone -b kuro https://github.com/ss-kuroz/video-downloader-kuro.git
 Set-Location video-downloader-kuro
 npm ci
 npm test
+node --test kuro/instagram.test.cjs
 node kuro/build.cjs
 ```
 

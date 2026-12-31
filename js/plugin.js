@@ -20,6 +20,7 @@ const ui = require("./ui");
 
 // 状态管理
 let isInitialized = false;
+let redownload;
 
 async function importToEagle(videoPath, metadata, sourceUrl) {
   if (typeof eagle === "undefined") {
@@ -142,6 +143,18 @@ eagle.onPluginCreate(async (plugin) => {
   eagle.window?.setSize?.(400, 520)?.catch((err) => console.warn("setSize failed:", err));
   setPluginRoot(plugin.path);
   await initI18n();
+  const host = document.getElementById("rdHost");
+  if (host) {
+    const root = host.attachShadow({ mode: "open" });
+    root.append(document.getElementById("rdTemplate").content.cloneNode(true));
+    redownload = require("../kuro/redownload/controller")(eagle, root, localStorage);
+    const toggle = document.getElementById("rdToggle");
+    toggle.onclick = () => {
+      host.hidden = !host.hidden;
+      toggle.textContent = host.hidden ? "ReDownload" : "← Download";
+      toggle.setAttribute("aria-expanded", String(!host.hidden));
+    };
+  }
   applyTranslations();
   ui.updateTheme();
   setupEventListeners();
@@ -157,6 +170,7 @@ eagle.onPluginCreate(async (plugin) => {
  */
 eagle.onThemeChanged(() => {
   ui.updateTheme();
+  redownload?.theme(eagle.app.theme);
 });
 
 /**
@@ -164,7 +178,8 @@ eagle.onThemeChanged(() => {
  */
 function setupEventListeners() {
   document.getElementById("closeButton").addEventListener("click", () => {
-    window.close();
+    if (redownload?.busy() && eagle.window.hide) eagle.window.hide();
+    else window.close();
   });
 
   document.getElementById("depsEntryBtn").addEventListener("click", openDepsPage);
