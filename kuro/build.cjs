@@ -21,7 +21,7 @@ async function build() {
   const manifest = JSON.parse(read('Plugin/manifest.json'));
   assert.notEqual(manifest.id, id);
   manifest.id = id;
-  if (manifest.version === '3.1.0') manifest.version = '3.1.4';
+  if (manifest.version === '3.1.0') manifest.version = '3.1.5';
   manifest.main.runAfterInstall = false;
   manifest.main.keepAlive = 86400000;
   manifest.keywords.push('kuro', 'redownload');

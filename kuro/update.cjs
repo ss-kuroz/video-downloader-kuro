@@ -17,5 +17,5 @@ run('git', 'fetch', 'upstream', 'refs/heads/master:refs/remotes/upstream/master'
 run('git', 'merge', '--no-edit', 'upstream/master');
 npm('ci', '--no-audit', '--no-fund');
 npm('test');
-run(process.execPath, '--test', 'kuro/instagram.test.cjs');
+run(process.execPath, '--test', 'kuro/instagram.test.cjs', 'kuro/vimeo.test.cjs');
 run(process.execPath, 'kuro/build.cjs');

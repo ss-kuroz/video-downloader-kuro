@@ -20,6 +20,8 @@ Nút **Dừng** hủy phần còn lại của hàng đợi. Bảng lưu 100 kế
 
 Với Instagram, Kuro giữ tiêu đề riêng nếu có. Khi nguồn chỉ trả về tên dạng “Video by …”, Kuro dùng dòng mô tả có nội dung đầu tiên. Nếu dòng này dài hơn 80 ký tự, Kuro ưu tiên câu đầu trọn ý hoặc rút gọn ở cuối từ và thêm dấu “…”. Notes giữ toàn bộ mô tả nhận được. Nếu thiếu mô tả hoặc chỉ có emoji, hashtag, tên tài khoản hay liên kết, Kuro dùng tài khoản, ngày đăng và mã bài khi có. Khi tải lại mà nguồn không có mô tả, Notes cũ được giữ nguyên.
 
+Với Vimeo, khi yt-dlp không trả mô tả, Kuro lấy mô tả từ oEmbed của Vimeo và lưu đầy đủ vào Notes. Khi Vimeo không cung cấp mô tả, ReDownload giữ Notes cũ.
+
 ## Build từ mã nguồn
 
 Dùng Git, Node.js và npm. Thực hiện trong PowerShell.
@@ -29,7 +31,7 @@ git clone -b kuro https://github.com/ss-kuroz/video-downloader-kuro.git
 Set-Location video-downloader-kuro
 npm ci
 npm test
-node --test kuro/instagram.test.cjs
+node --test kuro/instagram.test.cjs kuro/vimeo.test.cjs
 node kuro/build.cjs
 ```
 

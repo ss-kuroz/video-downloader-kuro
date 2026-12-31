@@ -36,7 +36,7 @@ async function importToEagle(videoPath, metadata, sourceUrl) {
     name: metadata.title || i18next.t("error.downloadedVideo"),
     website: sourceUrl || undefined,
     tags: [metadata.extractor || "video"],
-    annotation: metadata.isInstagram ? metadata.description : (metadata.description || "").slice(0, 500),
+    annotation: metadata.isInstagram || metadata.isVimeo ? metadata.description : (metadata.description || "").slice(0, 500),
   };
   try {
     const id = await eagle.item.addFromPath(videoPath, importOptions);

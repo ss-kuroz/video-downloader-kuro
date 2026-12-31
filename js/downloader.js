@@ -329,7 +329,7 @@ async function getVideoInfo(url, { signal = null } = {}) {
   const args = ["--dump-json", "--no-warnings", ...siteAdapters.getSiteArgs(url), url];
   const output = await execYtDlp(args, null, null, { targetUrl: url, signal });
 
-  return parseYtDlpOutput(output, url);
+  return require("./sites/vimeo").enrich(parseYtDlpOutput(output, url), url, signal);
 }
 
 /**

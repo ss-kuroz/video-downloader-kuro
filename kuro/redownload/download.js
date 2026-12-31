@@ -5,6 +5,7 @@ const { spawn } = require("node:child_process");
 const { createInterface } = require("node:readline");
 
 const instagramMetadata = require("../../js/instagram-title");
+const vimeo = require("../../js/sites/vimeo");
 
 function sourceOf(item) {
   if (item.url?.trim()) return item.url.trim();
@@ -78,12 +79,14 @@ async function replaceVideo({ item, url, downloader, ffmpeg, signal, onProgress,
   const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "redownload-"));
   try {
     signal.throwIfAborted();
+    const targetUrl = vimeo.normalizeUrl(url);
+    if (targetUrl !== url) await require("../../js/net-guard").validateUrl(targetUrl);
     await run(downloader, [
       "--ignore-config", "--no-playlist", "--no-simulate", "--newline", "--no-colors",
       "--progress", "--progress-template", "download:RD:%(info.vcodec)s:%(progress._percent_str)s",
       "--abort-on-unavailable-fragments", "--ffmpeg-location", ffmpeg,
       "--write-info-json",
-      "-f", "bv*+ba/b", "--merge-output-format", "mp4", "-o", "video.%(ext)s", "--", url,
+      "-f", "bv*+ba/b", "--merge-output-format", "mp4", "-o", "video.%(ext)s", "--", targetUrl,
     ], dir, signal, onProgress);
     const files = (await fs.promises.readdir(dir)).filter(name => /^video\.[a-z0-9]+$/i.test(name));
     if (files.length !== 1) throw new Error("Không xác định được một video duy nhất từ URL này.");
@@ -95,7 +98,7 @@ async function replaceVideo({ item, url, downloader, ffmpeg, signal, onProgress,
       "-i", file, "-map", "0:V:0", "-frames:v", "1", "-f", "null", "-",
     ], dir, signal);
     const info = JSON.parse(await fs.promises.readFile(path.join(dir, "video.info.json"), "utf8"));
-    const metadata = { ...info, ...instagramMetadata(info, url) };
+    const metadata = await vimeo.enrich({ ...info, ...instagramMetadata(info, url) }, url, signal);
     signal.throwIfAborted();
     const target = beforeReplace ? await beforeReplace(metadata) : item;
     if (!target) return null;
